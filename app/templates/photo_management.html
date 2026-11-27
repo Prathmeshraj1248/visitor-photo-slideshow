@@ -1,0 +1,81 @@
+
+{% extends "base.html" %}
+
+{% block title %}Photo Management | VisitorMoments{% endblock %}
+
+{% block content %}
+<main class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <a href="/" class="brand">VisitorMoments</a>
+
+        <p class="sidebar-label">MAIN MENU</p>
+        <a href="/admin/dashboard" class="sidebar-link">Dashboard</a>
+        <a href="/admin/photos" class="sidebar-link active">Photo Management</a>
+        <a href="/admin/settings" class="sidebar-link">Slideshow Settings</a>
+        <a href="/slideshow" target="_blank" class="sidebar-link">Open TV Slideshow</a>
+        <a href="/admin/logout" class="sidebar-link logout-link">Logout</a>
+    </aside>
+
+    <section class="admin-content">
+
+        <div class="admin-topbar">
+            <div>
+                <p class="eyebrow">CONTENT CONTROL</p>
+                <h1>Photo Management</h1>
+                <p class="muted">Review and manage submitted photos.</p>
+            </div>
+        </div>
+
+        <div class="photo-toolbar">
+
+            <input type="search"
+                   id="photoSearch"
+                   placeholder="Search by visitor name or phone">
+
+            <select id="photoFilter">
+                <option value="all">All Photos</option>
+                <option value="eligible">Eligible for slideshow</option>
+                <option value="removed">Removed</option>
+            </select>
+
+        </div>
+
+        <div class="management-panel">
+
+            <div class="table-wrapper">
+                <table class="management-table">
+
+                    <thead>
+                        <tr>
+                            <th>Photo</th>
+                            <th>Visitor</th>
+                            <th>Upload Date</th>
+                            <th>Consent</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="photoTableBody">
+                        <tr>
+                            <td colspan="6" class="table-empty">
+                                Photo records will appear here after
+                                MongoDB integration.
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+
+        <p class="small-note">
+            Photo deletion and consent withdrawal will be connected
+            to protected backend operations.
+        </p>
+
+    </section>
+</main>
+{% endblock %}

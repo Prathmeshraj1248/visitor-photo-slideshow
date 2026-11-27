@@ -1,0 +1,88 @@
+
+{% extends "base.html" %}
+
+{% block title %}Slideshow Settings | VisitorMoments{% endblock %}
+
+{% block content %}
+<main class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <a href="/" class="brand">VisitorMoments</a>
+
+        <p class="sidebar-label">MAIN MENU</p>
+        <a href="/admin/dashboard" class="sidebar-link">Dashboard</a>
+        <a href="/admin/photos" class="sidebar-link">Photo Management</a>
+        <a href="/admin/settings" class="sidebar-link active">Slideshow Settings</a>
+        <a href="/slideshow" target="_blank" class="sidebar-link">Open TV Slideshow</a>
+        <a href="/admin/logout" class="sidebar-link logout-link">Logout</a>
+    </aside>
+
+    <section class="admin-content">
+
+        <div class="admin-topbar">
+            <div>
+                <p class="eyebrow">CONFIGURATION</p>
+                <h1>Slideshow Settings</h1>
+                <p class="muted">Customize how visitor photos are displayed.</p>
+            </div>
+        </div>
+
+        <form id="settingsForm" class="settings-panel">
+
+            <div class="setting-group">
+                <label for="duration">Photo Display Duration</label>
+
+                <p class="muted">
+                    Choose how many seconds each photo stays on screen.
+                </p>
+
+                <select id="duration" name="duration">
+                    <option value="5">5 seconds</option>
+                    <option value="8" selected>8 seconds</option>
+                    <option value="10">10 seconds</option>
+                    <option value="15">15 seconds</option>
+                    <option value="20">20 seconds</option>
+                    <option value="30">30 seconds</option>
+                </select>
+            </div>
+
+            <div class="setting-group">
+                <label for="displayOrder">Photo Display Order</label>
+
+                <p class="muted">
+                    Choose the order in which eligible photos appear.
+                </p>
+
+                <select id="displayOrder" name="display_order">
+                    <option value="newest">Newest First</option>
+                    <option value="oldest">Oldest First</option>
+                    <option value="random">Random Order</option>
+                </select>
+            </div>
+
+            <div class="setting-group setting-toggle">
+                <div>
+                    <strong>Automatic Slideshow</strong>
+                    <p class="muted">
+                        Automatically move to the next photo.
+                    </p>
+                </div>
+
+                <input type="checkbox"
+                       id="autoPlay"
+                       name="auto_play"
+                       checked>
+            </div>
+
+            <p id="settingsMessage" class="form-message"
+               role="status"></p>
+
+            <button type="submit" class="primary-button">
+                Save Settings
+            </button>
+
+        </form>
+
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,108 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | VisitorMoments{% endblock %}
+
+{% block content %}
+<main class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <a href="/" class="brand">VisitorMoments</a>
+
+        <p class="sidebar-label">MAIN MENU</p>
+
+        <a href="/admin/dashboard" class="sidebar-link active">
+            Dashboard
+        </a>
+        <a href="/admin/photos" class="sidebar-link">
+            Photo Management
+        </a>
+        <a href="/admin/settings" class="sidebar-link">
+            Slideshow Settings
+        </a>
+        <a href="/slideshow" target="_blank" class="sidebar-link">
+            Open TV Slideshow
+        </a>
+
+        <a href="/admin/logout" class="sidebar-link logout-link">
+            Logout
+        </a>
+    </aside>
+
+    <section class="admin-content">
+
+        <div class="admin-topbar">
+            <div>
+                <p class="eyebrow">OVERVIEW</p>
+                <h1>Dashboard</h1>
+                <p class="muted">Welcome to VisitorMoments administration.</p>
+            </div>
+
+            <span class="admin-badge">Administrator</span>
+        </div>
+
+        <div class="stats-grid">
+
+            <article class="stat-card">
+                <span>Total Visitors</span>
+                <strong id="totalVisitors">—</strong>
+                <small>Registered visitors</small>
+            </article>
+
+            <article class="stat-card">
+                <span>Total Photos</span>
+                <strong id="totalPhotos">—</strong>
+                <small>Stored photo records</small>
+            </article>
+
+            <article class="stat-card">
+                <span>Eligible Photos</span>
+                <strong id="eligiblePhotos">—</strong>
+                <small>Consent recorded and valid</small>
+            </article>
+
+            <article class="stat-card">
+                <span>Slideshow Duration</span>
+                <strong id="dashboardDuration">8 sec</strong>
+                <small>Per photo</small>
+            </article>
+
+        </div>
+
+        <div class="dashboard-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Quick Actions</h2>
+                    <p class="muted">Manage your visitor slideshow.</p>
+                </div>
+            </div>
+
+            <div class="quick-actions">
+                <a href="/admin/photos" class="action-card">
+                    <span>🖼️</span>
+                    <strong>Manage Photos</strong>
+                    <small>View and remove photos</small>
+                </a>
+
+                <a href="/admin/settings" class="action-card">
+                    <span>⚙️</span>
+                    <strong>Slideshow Settings</strong>
+                    <small>Configure display behavior</small>
+                </a>
+
+                <a href="/slideshow" target="_blank" class="action-card">
+                    <span>📺</span>
+                    <strong>Open Slideshow</strong>
+                    <small>View the public display</small>
+                </a>
+            </div>
+        </div>
+
+        <p class="small-note">
+            Dashboard statistics will be loaded from MongoDB
+            after backend integration.
+        </p>
+
+    </section>
+</main>
+{% endblock %}

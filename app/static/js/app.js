@@ -231,32 +231,81 @@ if (photoInput && photoPreview) {
     });
 
     // Consent and selection validation.
-    continueUpload.addEventListener("click", function () {
+   // Consent and selection validation.
+continueUpload.addEventListener("click", function () {
 
-        showMessage("");
+    showMessage("");
 
-        if (selectedPhotos.length === 0) {
-            showMessage("Please select at least one photo.");
-            return;
-        }
+    if (selectedPhotos.length === 0) {
+        showMessage("Please select at least one photo.");
+        return;
+    }
 
-        if (!photoConsent.checked) {
-            showMessage(
-                "Please provide consent before continuing."
-            );
-            return;
-        }
+    if (!photoConsent.checked) {
+        showMessage("Please provide consent before continuing.");
+        return;
+    }
 
-        // Store consent state temporarily for the frontend prototype.
-        sessionStorage.setItem("photoConsent", "true");
+    sessionStorage.setItem("photoConsent", "true");
 
-        showMessage(
-            "Photo selection and consent are valid. Actual upload will be connected to the Flask backend in the next phase.",
-            true
-        );
+    showMessage("Details validated. Opening upload progress...", true);
 
-    });
+    setTimeout(() => {
+        window.location.href = "/upload-progress";
+    }, 700);
+
+});
 
     renderPhotos();
+}
+
+/* =========================================
+   SCREENS 4 TO 10 - FRONTEND INTERACTIONS
+========================================= */
+
+// Screen 7: Admin login form
+const adminLoginForm = document.getElementById("adminLoginForm");
+
+if (adminLoginForm) {
+    adminLoginForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const message = document.getElementById("loginMessage");
+
+        message.textContent =
+            "Login API is not connected yet. Backend authentication will be added later.";
+    });
+}
+
+
+// Screen 9: Photo search interface
+const photoSearch = document.getElementById("photoSearch");
+
+if (photoSearch) {
+    photoSearch.addEventListener("input", function () {
+        const query = this.value.trim().toLowerCase();
+        const rows = document.querySelectorAll("#photoTableBody tr");
+
+        rows.forEach(row => {
+            row.hidden = !row.textContent.toLowerCase().includes(query);
+        });
+    });
+}
+
+
+// Screen 10: Slideshow settings form
+const settingsForm = document.getElementById("settingsForm");
+
+if (settingsForm) {
+    settingsForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        const message = document.getElementById("settingsMessage");
+
+        message.textContent =
+            "Settings are selected. Saving them to MongoDB will be enabled after backend integration.";
+
+        message.classList.add("success");
+    });
 }
 

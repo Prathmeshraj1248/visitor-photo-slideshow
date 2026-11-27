@@ -1,0 +1,53 @@
+
+{% extends "base.html" %}
+
+{% block title %}Uploading Photos | VisitorMoments{% endblock %}
+
+{% block content %}
+<main class="page-main">
+    <section class="content-card progress-card">
+
+        <div class="large-icon">☁️</div>
+        <p class="eyebrow">PHOTO UPLOAD</p>
+        <h1>Uploading Your Memories</h1>
+
+        <p class="muted">
+            Your photos will be securely processed before
+            they become eligible for the slideshow.
+        </p>
+
+        <div class="progress-info">
+            <strong id="progressStatus">Waiting for upload service</strong>
+            <span id="progressPercent">0%</span>
+        </div>
+
+        <div class="progress-track">
+            <div id="uploadProgressBar" class="progress-fill"></div>
+        </div>
+
+        <div class="upload-status-list">
+            <div class="status-row">
+                <span>Photo validation</span>
+                <span class="status-pending" id="validationStatus">Pending</span>
+            </div>
+            <div class="status-row">
+                <span>Photo upload</span>
+                <span class="status-pending" id="serverStatus">Pending</span>
+            </div>
+            <div class="status-row">
+                <span>Consent recording</span>
+                <span class="status-pending" id="consentStatus">Pending</span>
+            </div>
+        </div>
+
+        <p class="notice" id="progressNotice">
+            The upload service will be connected when we implement
+            the Flask backend.
+        </p>
+
+        <a href="/upload" class="secondary-button">
+            Back to photo selection
+        </a>
+    </section>
+</main>
+{% endblock %}

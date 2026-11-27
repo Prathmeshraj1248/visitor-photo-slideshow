@@ -1,0 +1,35 @@
+
+{% extends "base.html" %}
+
+{% block title %}Visitor Slideshow{% endblock %}
+
+{% block header %}{% endblock %}
+
+{% block content %}
+<main class="tv-screen" id="tvScreen">
+
+    <div class="tv-photo-area" id="tvPhotoArea">
+
+        <div class="tv-empty-state" id="tvEmptyState">
+            <div class="tv-logo">VisitorMoments</div>
+            <div class="tv-icon">📸</div>
+            <h1>Memories Bring Us Together</h1>
+            <p>New visitor photos will appear here.</p>
+        </div>
+
+        <img id="slideshowImage"
+             class="slideshow-image"
+             src=""
+             alt="Visitor slideshow photo"
+             hidden>
+
+    </div>
+
+    <div class="tv-footer">
+        <span>VisitorMoments</span>
+        <span id="slideshowCounter">Waiting for photos</span>
+    </div>
+
+</main>
+{% endblock %}
+
