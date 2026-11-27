@@ -1,0 +1,109 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Visitor Details | Visitor Photo Slideshow</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header class="visitor-header">
+        <a href="/" class="brand">VisitorMoments</a>
+
+        <button id="themeToggle" class="theme-toggle"
+                type="button" aria-label="Toggle theme">
+            <span id="themeIcon">🌙</span>
+        </button>
+    </header>
+
+    <main class="visitor-main">
+
+        <section class="visitor-card">
+
+            <div class="step-indicator">
+                <span class="step active">1</span>
+                <span class="step-line"></span>
+                <span class="step">2</span>
+                <span class="step-line"></span>
+                <span class="step">3</span>
+            </div>
+
+            <p class="eyebrow">LET'S GET STARTED</p>
+
+            <h1>Welcome! 👋</h1>
+
+            <p class="visitor-description">
+                First, tell us a little about yourself.
+                We will use your phone number to find your
+                previous photos when you visit again.
+            </p>
+
+            <form id="visitorForm">
+
+                <div class="form-group">
+                    <label for="visitorName">Full Name</label>
+
+                    <input
+                        type="text"
+                        id="visitorName"
+                        name="name"
+                        placeholder="Enter your full name"
+                        minlength="2"
+                        maxlength="80"
+                        autocomplete="name"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="visitorPhone">Phone Number</label>
+
+                    <input
+                        type="tel"
+                        id="visitorPhone"
+                        name="phone"
+                        placeholder="Enter your 10-digit mobile number"
+                        inputmode="numeric"
+                        autocomplete="tel"
+                        pattern="[6-9][0-9]{9}"
+                        maxlength="10"
+                        required
+                    >
+
+                    <small>
+                        Your phone number helps us recognize
+                        you when you visit again.
+                    </small>
+                </div>
+
+                <p id="formMessage" class="form-message"
+                   role="alert"></p>
+
+                <button type="submit" class="primary-button">
+                    Continue
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <a href="/" class="back-link">← Back to home</a>
+
+            <div class="privacy-note">
+                <span>🔒</span>
+                Your information will be handled with care.
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
