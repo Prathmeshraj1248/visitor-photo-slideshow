@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Photo Selection | VisitorMoments</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header class="visitor-header">
+        <a href="/" class="brand">VisitorMoments</a>
+
+        <button id="themeToggle" class="theme-toggle"
+                type="button" aria-label="Toggle theme">
+            <span id="themeIcon">🌙</span>
+        </button>
+    </header>
+
+    <main class="upload-main">
+
+        <section class="upload-card">
+
+            <div class="step-indicator">
+                <span class="step active">1</span>
+                <span class="step-line"></span>
+                <span class="step active">2</span>
+                <span class="step-line"></span>
+                <span class="step">3</span>
+            </div>
+
+            <p class="eyebrow">MAKE YOUR MEMORIES LIVE</p>
+
+            <h1>Share Your Photos 📸</h1>
+
+            <p class="upload-description">
+                Select the photos you would like to display
+                on our visitor slideshow.
+            </p>
+
+            <div class="upload-rules">
+                <div>✓ JPEG, PNG and WebP formats</div>
+                <div>✓ Maximum 5 MB per photo</div>
+                <div>✓ Maximum 10 photos per submission</div>
+            </div>
+
+            <div class="file-upload-area" id="dropArea">
+
+                <div class="upload-icon">☁️</div>
+
+                <h3>Choose your photos</h3>
+
+                <p>Click below to select photos from your device</p>
+
+                <label for="photoInput" class="choose-photos-button">
+                    Select Photos
+                </label>
+
+                <input
+                    type="file"
+                    id="photoInput"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    hidden
+                >
+
+            </div>
+
+            <div class="selected-header">
+                <h3>Selected Photos</h3>
+                <span id="photoCount">0 / 10</span>
+            </div>
+
+            <div id="photoPreview" class="photo-preview">
+
+                <div class="empty-photos" id="emptyPhotos">
+                    Your selected photos will appear here.
+                </div>
+
+            </div>
+
+            <div class="consent-box">
+
+                <label class="consent-label">
+
+                    <input
+                        type="checkbox"
+                        id="photoConsent"
+                    >
+
+                    <span>
+                        I give permission for my selected photos
+                        to be displayed publicly on the visitor
+                        slideshow. I understand that visitors may
+                        see these photos on the display.
+                    </span>
+
+                </label>
+
+                <p class="consent-help">
+                    You can request removal of your photos later.
+                    Your photos will only be eligible for display
+                    after valid consent is recorded.
+                </p>
+
+            </div>
+
+            <p id="uploadMessage"
+               class="upload-message"
+               role="alert"
+               aria-live="polite"></p>
+
+            <button id="continueUpload"
+                    class="primary-button"
+                    type="button">
+
+                Continue
+                <span>→</span>
+
+            </button>
+
+            <a href="/visitor" class="back-link">
+                ← Back to visitor details
+            </a>
+
+            <div class="privacy-note">
+                <span>🔒</span>
+                Your photos are handled with care.
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>
