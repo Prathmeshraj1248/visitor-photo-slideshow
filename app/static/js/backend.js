@@ -1,139 +1,1098 @@
-(() => {
-  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
-  async function api(url, options = {}) {
-    const headers = { ...(options.headers || {}) };
-    if (csrf) headers['X-CSRFToken'] = csrf;
-    const response = await fetch(url, { ...options, headers, credentials: 'same-origin' });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
-    return data;
-  }
-  function message(text, success = false, target = 'backend-message') {
-    let el = document.getElementById(target);
-    if (!el) { el = document.createElement('p'); el.id = target; el.setAttribute('role', 'alert'); (document.querySelector('main') || document.body).prepend(el); }
-    el.textContent = text; el.classList.toggle('success', success);
-  }
 
-  const visitorForm = document.querySelector('[data-visitor-form]');
-  visitorForm?.addEventListener('submit', async event => {
-    event.preventDefault();
-    const submit = visitorForm.querySelector('[type="submit"]');
-    const name = visitorForm.elements.name.value.trim();
-    const phone = visitorForm.elements.phone.value.trim();
-    if (submit) submit.disabled = true;
-    try {
-      const result = await api('/api/visitors/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, phone }) });
-      sessionStorage.setItem('visitorId', result.visitor_id);
-      sessionStorage.setItem('visitorName', name);
-      sessionStorage.setItem('returningVisitor', String(result.returning_visitor));
-      sessionStorage.setItem('previousPhotoCount', String(result.previous_photo_count || 0));
-      window.location.assign('/upload');
-    } catch (err) { message(err.message); if (submit) submit.disabled = false; }
-  });
+/* =========================================================
+   VisitorMoments
+   Phase 6 - Live Slideshow Engine
+   ========================================================= */
 
-  const photoForm = document.querySelector('[data-photo-form]');
-  photoForm?.addEventListener('submit', async event => {
-    event.preventDefault();
-    const visitorId = sessionStorage.getItem('visitorId');
-    const files = photoForm.querySelector('[name="photos"]')?.files;
-    const consent = photoForm.querySelector('[name="consent"]');
-    if (!visitorId) { message('Visitor details are missing. Please register again.'); return; }
-    if (!files?.length) { message('Please select at least one photo.'); return; }
-    if (!consent?.checked) { message('Consent is required before uploading.'); return; }
-    const data = new FormData(); data.append('visitor_id', visitorId); data.append('consent', 'true');
-    Array.from(files).forEach(file => data.append('photos', file));
-    const button = photoForm.querySelector('[type="submit"]');
-    if (button) { button.disabled = true; button.textContent = 'Uploading...'; }
-    try {
-      const result = await api('/api/photos/upload', { method: 'POST', body: data });
-      sessionStorage.setItem('uploadedCount', String(result.uploaded_count));
-      window.location.assign('/upload-success');
-    } catch (err) { message(err.message, false, 'uploadMessage'); if (button) { button.disabled = false; button.textContent = 'Upload Photos'; } }
-  });
+document.addEventListener("DOMContentLoaded", () => {
 
-  const uploadCount = document.querySelector('[data-upload-count]');
-  if (uploadCount) uploadCount.textContent = sessionStorage.getItem('uploadedCount') || '0';
+    /* =====================================================
+       1. COMMON API HELPER
+       ===================================================== */
 
-  // TV slideshow: retains the current photo between refreshes and refreshes the queue on Socket.IO events.
-  const slideshow = document.querySelector('#tvScreen');
-  if (slideshow) {
-    const image = document.getElementById('slideshowImage');
-    const empty = document.getElementById('tvEmptyState');
-    const counter = document.getElementById('slideshowCounter');
-    let photos = [], index = 0, timer = null, duration = 8, autoPlay = true, loading = false;
-    function show() {
-      if (!photos.length) { image.hidden = true; empty.hidden = false; counter.textContent = 'Waiting for photos'; return; }
-      image.src = photos[index].image_url; image.hidden = false; empty.hidden = true;
-      counter.textContent = `${index + 1} / ${photos.length} · ${photos[index].visitor_name}`;
-      clearTimeout(timer);
-      if (autoPlay) timer = setTimeout(() => { index = (index + 1) % photos.length; show(); }, duration * 1000);
+    const csrfToken =
+        document.querySelector('meta[name="csrf-token"]')
+            ?.getAttribute("content") || "";
+
+    async function apiRequest(url, options = {}) {
+        const headers = { ...(options.headers || {}) };
+
+        if (csrfToken) {
+            headers["X-CSRFToken"] = csrfToken;
+        }
+
+        if (
+            options.body &&
+            !(options.body instanceof FormData) &&
+            !headers["Content-Type"]
+        ) {
+            headers["Content-Type"] = "application/json";
+        }
+
+        const response = await fetch(url, {
+            ...options,
+            headers,
+            credentials: "same-origin"
+        });
+
+        let data = {};
+
+        try {
+            data = await response.json();
+        } catch {
+            data = {};
+        }
+
+        if (!response.ok) {
+            throw new Error(
+                data.message ||
+                data.error ||
+                `Request failed: ${response.status}`
+            );
+        }
+
+        return data;
     }
-    async function refresh() {
-      if (loading) return; loading = true;
-      try {
-        const data = await api('/api/slideshow/photos');
-        const previousId = photos[index]?.photo_id;
-        photos = data.photos || []; duration = Number(data.duration_seconds) || 8; autoPlay = data.auto_play !== false;
-        const found = photos.findIndex(p => p.photo_id === previousId);
-        index = found >= 0 ? found : Math.min(index, Math.max(photos.length - 1, 0));
-        show();
-      } catch (err) { console.error('Unable to refresh slideshow:', err); }
-      finally { loading = false; }
+
+    function showMessage(element, message, type = "error") {
+        if (!element) return;
+
+        element.textContent = message;
+        element.className = `form-message ${type}`;
+        element.style.display = "block";
     }
-    refresh();
-    if (typeof io === 'function') { const socket = io(); socket.on('new_photos_available', refresh); }
-    window.setInterval(refresh, 30000);
-  }
 
-  const login = document.querySelector('[data-admin-login]');
-  login?.addEventListener('submit', async event => {
-    event.preventDefault();
-    const button = login.querySelector('[type="submit"]'); if (button) button.disabled = true;
-    try {
-      await api('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: login.elements.username.value.trim(), password: login.elements.password.value }) });
-      window.location.assign('/admin/dashboard');
-    } catch (err) { message(err.message, false, 'loginMessage'); if (button) button.disabled = false; }
-  });
+    function getPhotoArray(result) {
+        if (Array.isArray(result)) return result;
+        if (Array.isArray(result?.photos)) return result.photos;
+        if (Array.isArray(result?.data)) return result.data;
+        if (Array.isArray(result?.items)) return result.items;
 
-  const dashboard = document.querySelector('[data-admin-dashboard]');
-  if (dashboard) api('/api/admin/dashboard').then(data => {
-    document.getElementById('totalVisitors').textContent = data.total_visitors;
-    document.getElementById('totalPhotos').textContent = data.total_photos;
-    document.getElementById('eligiblePhotos').textContent = data.approved_photos;
-    document.getElementById('dashboardDuration').textContent = `${data.duration_seconds} sec`;
-  }).catch(err => message(err.message));
+        return [];
+    }
 
-  const photoBody = document.querySelector('#photoTableBody');
-  if (photoBody) api('/api/admin/photos').then(data => {
-    photoBody.replaceChildren();
-    if (!data.photos.length) { const row = document.createElement('tr'); const cell = document.createElement('td'); cell.colSpan = 6; cell.textContent = 'No photos have been uploaded yet.'; row.appendChild(cell); photoBody.appendChild(row); return; }
-    data.photos.forEach(photo => {
-      const row = document.createElement('tr'); row.dataset.status = photo.status;
-      const imageCell = document.createElement('td'), img = document.createElement('img'); img.src = photo.image_url; img.alt = `Photo uploaded by ${photo.visitor_name}`; img.width = 70; imageCell.appendChild(img);
-      const visitorCell = document.createElement('td'); visitorCell.textContent = `${photo.visitor_name} ${photo.phone}`;
-      const dateCell = document.createElement('td'); dateCell.textContent = new Date(photo.created_at).toLocaleString();
-      const consentCell = document.createElement('td'); consentCell.textContent = photo.consent ? 'Yes' : 'No';
-      const statusCell = document.createElement('td'); statusCell.textContent = photo.status;
-      const actionCell = document.createElement('td'), remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Remove';
-      remove.addEventListener('click', async () => { if (!window.confirm('Permanently remove this photo?')) return; remove.disabled = true; try { await api(`/api/admin/photos/${photo.photo_id}/remove`, { method: 'POST' }); row.remove(); } catch (err) { message(err.message); remove.disabled = false; } });
-      actionCell.appendChild(remove); row.append(imageCell, visitorCell, dateCell, consentCell, statusCell, actionCell); photoBody.appendChild(row);
-    });
-  }).catch(err => message(err.message));
+    function getPhotoUrl(photo) {
+        return (
+            photo.image_url ||
+            photo.photo_url ||
+            photo.url ||
+            photo.file_url ||
+            ""
+        );
+    }
 
-  const settings = document.querySelector('#settingsForm');
-  if (settings) {
-    const duration = settings.elements.duration, order = settings.elements.display_order, auto = settings.elements.auto_play;
-    api('/api/admin/settings').then(data => { duration.value = String(data.duration_seconds); order.value = data.display_order || 'oldest'; auto.checked = data.auto_play !== false; }).catch(err => message(err.message));
-    settings.addEventListener('submit', async event => {
-      event.preventDefault();
-      try { const result = await api('/api/admin/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ duration_seconds: duration.value, display_order: order.value, auto_play: auto.checked }) }); message(result.message, true, 'settingsMessage'); }
-      catch (err) { message(err.message, false, 'settingsMessage'); }
-    });
-  }
+    function getPhotoId(photo) {
+        return String(
+            photo.photo_id ||
+            photo.id ||
+            photo._id ||
+            getPhotoUrl(photo)
+        );
+    }
 
-  document.querySelectorAll('[data-admin-logout]').forEach(button => button.addEventListener('click', async event => {
-    event.preventDefault();
-    try { await api('/api/admin/logout', { method: 'POST' }); window.location.assign('/admin/login'); }
-    catch (err) { message(err.message); }
-  }));
-})();
+
+    /* =====================================================
+       2. VISITOR REGISTRATION
+       ===================================================== */
+
+    const visitorForm =
+        document.querySelector("[data-visitor-form]") ||
+        document.getElementById("visitorForm");
+
+    if (visitorForm) {
+        visitorForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const name = visitorForm.querySelector(
+                '[name="name"], #visitorName'
+            )?.value.trim();
+
+            const phone = visitorForm.querySelector(
+                '[name="phone"], #visitorPhone'
+            )?.value.trim();
+
+            const message =
+                visitorForm.querySelector("#formMessage") ||
+                visitorForm.querySelector(".form-message");
+
+            if (!name || !phone) {
+                showMessage(
+                    message,
+                    "Please enter your name and phone number."
+                );
+                return;
+            }
+
+            const button =
+                visitorForm.querySelector('[type="submit"]');
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Please wait...";
+            }
+
+            try {
+                const result = await apiRequest(
+                    "/api/visitors/register",
+                    {
+                        method: "POST",
+                        body: JSON.stringify({ name, phone })
+                    }
+                );
+
+                // visitor_routes.py returns visitor_id.
+                const visitorId = result.visitor_id;
+
+                if (!visitorId) {
+                    throw new Error(
+                        "Visitor registration succeeded, but the visitor ID was not received."
+                    );
+                }
+
+                sessionStorage.setItem(
+                    "visitorId",
+                    String(visitorId)
+                );
+
+                sessionStorage.setItem("visitorName", name);
+
+                sessionStorage.setItem(
+                    "returningVisitor",
+                    String(result.returning_visitor ?? false)
+                );
+
+                sessionStorage.setItem(
+                    "previousPhotoCount",
+                    String(result.previous_photo_count ?? 0)
+                );
+
+                window.location.href = "/upload";
+
+            } catch (error) {
+                showMessage(message, error.message);
+
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "Continue";
+                }
+            }
+        });
+    }
+
+
+    /* =====================================================
+       3. PHOTO UPLOAD
+       ===================================================== */
+
+    const photoForm =
+        document.querySelector("[data-photo-form]");
+
+    if (photoForm) {
+        photoForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const message =
+                photoForm.querySelector(".form-message");
+
+            const photoInput =
+                photoForm.querySelector('[name="photos"]');
+
+            const consentInput =
+                photoForm.querySelector('[name="consent"]');
+
+            const files = photoInput?.files;
+
+            if (!files || files.length === 0) {
+                showMessage(
+                    message,
+                    "Please select at least one photo."
+                );
+                return;
+            }
+
+            if (!consentInput?.checked) {
+                showMessage(
+                    message,
+                    "Please provide consent before uploading."
+                );
+                return;
+            }
+
+            // Get the visitor ID saved after registration.
+            const visitorId =
+                sessionStorage.getItem("visitorId");
+
+            if (!visitorId) {
+                showMessage(
+                    message,
+                    "Your visitor session has expired. Please register again."
+                );
+                return;
+            }
+
+            const allowedTypes = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            if (files.length > 10) {
+                showMessage(
+                    message,
+                    "You can upload a maximum of 10 photos."
+                );
+                return;
+            }
+
+            for (const file of files) {
+                if (!allowedTypes.includes(file.type)) {
+                    showMessage(
+                        message,
+                        "Only JPEG, PNG and WebP images are allowed."
+                    );
+                    return;
+                }
+
+                if (file.size > 5 * 1024 * 1024) {
+                    showMessage(
+                        message,
+                        `${file.name} is larger than 5 MB.`
+                    );
+                    return;
+                }
+            }
+
+            const formData = new FormData();
+
+            // IMPORTANT:
+            // photo_routes.py requires visitor_id.
+            formData.append("visitor_id", visitorId);
+
+            for (const file of files) {
+                formData.append("photos", file);
+            }
+
+            formData.append("consent", "true");
+
+            const button =
+                photoForm.querySelector('[type="submit"]');
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Uploading...";
+            }
+
+            try {
+                const result = await apiRequest(
+                    "/api/photos/upload",
+                    {
+                        method: "POST",
+                        body: formData
+                    }
+                );
+
+                sessionStorage.setItem(
+                    "uploadedCount",
+                    String(
+                        result.uploaded_count ??
+                        result.uploadedCount ??
+                        files.length
+                    )
+                );
+
+                window.location.href = "/upload-success";
+
+            } catch (error) {
+                showMessage(message, error.message);
+
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "Upload Photos";
+                }
+            }
+        });
+    }
+
+
+    /* =====================================================
+       4. UPLOAD SUCCESS PAGE
+       ===================================================== */
+
+    const uploadCount =
+        document.querySelector("[data-upload-count]");
+
+    if (uploadCount) {
+        uploadCount.textContent =
+            sessionStorage.getItem("uploadedCount") || "0";
+    }
+
+
+    /* =====================================================
+       5. LIVE SLIDESHOW ENGINE
+       ===================================================== */
+
+    const slideshow =
+        document.querySelector("[data-slideshow]") ||
+        document.getElementById("tvScreen");
+
+    if (slideshow) {
+
+        const imageElement =
+            document.getElementById("slideshowImage");
+
+        const emptyState =
+            document.getElementById("tvEmptyState");
+
+        const connectionElement =
+            document.getElementById("tvConnection");
+
+        const fullscreenButton =
+            document.getElementById("fullscreenButton");
+
+        const counterElement =
+            document.getElementById("slideshowCounter");
+
+        const visitorNameElement =
+            document.getElementById("slideshowName");
+
+        let photos = [];
+        let currentIndex = 0;
+        let currentPhotoId = null;
+        let displayDuration = 8;
+        let slideshowTimer = null;
+        let refreshInProgress = false;
+        let refreshRequested = false;
+        let socket = null;
+        let imageLoadVersion = 0;
+
+        /* Connection status */
+
+        function setConnectionStatus(connected) {
+            if (!connectionElement) return;
+
+            connectionElement.textContent = connected
+                ? "Connected"
+                : "Reconnecting...";
+
+            connectionElement.classList.toggle(
+                "connected",
+                connected
+            );
+
+            connectionElement.classList.toggle(
+                "disconnected",
+                !connected
+            );
+        }
+
+        /* Timer controls */
+
+        function stopTimer() {
+            if (slideshowTimer) {
+                clearTimeout(slideshowTimer);
+                slideshowTimer = null;
+            }
+        }
+
+        function scheduleNextPhoto() {
+            stopTimer();
+
+            slideshowTimer = setTimeout(() => {
+                if (!photos.length) {
+                    showEmptyState();
+                    return;
+                }
+
+                showPhotoAt(
+                    (currentIndex + 1) % photos.length
+                );
+
+            }, displayDuration * 1000);
+        }
+
+        /* Empty state */
+
+        function showEmptyState() {
+            stopTimer();
+
+            imageLoadVersion++;
+            currentPhotoId = null;
+
+            if (imageElement) {
+                imageElement.hidden = true;
+                imageElement.removeAttribute("src");
+            }
+
+            if (visitorNameElement) {
+                visitorNameElement.textContent = "";
+            }
+
+            if (emptyState) {
+                emptyState.hidden = false;
+                emptyState.style.display = "flex";
+            }
+
+            if (counterElement) {
+                counterElement.textContent = "Waiting for photos";
+            }
+        }
+
+        /* Display a photo */
+
+        function showPhotoAt(index) {
+            stopTimer();
+
+            if (!photos.length) {
+                showEmptyState();
+                return;
+            }
+
+            if (!imageElement) {
+                console.error("Slideshow image element was not found.");
+                return;
+            }
+
+            const safeIndex =
+                ((index % photos.length) + photos.length) %
+                photos.length;
+
+            const photo = photos[safeIndex];
+
+            const photoId = getPhotoId(photo);
+            const photoUrl = getPhotoUrl(photo);
+
+            if (!photoUrl) {
+                photos.splice(safeIndex, 1);
+
+                if (!photos.length) {
+                    showEmptyState();
+                } else {
+                    showPhotoAt(safeIndex);
+                }
+
+                return;
+            }
+
+            currentIndex = safeIndex;
+            currentPhotoId = photoId;
+
+            const loadVersion = ++imageLoadVersion;
+
+            imageElement.onload = () => {
+                if (loadVersion !== imageLoadVersion) return;
+
+                imageElement.hidden = false;
+
+                if (emptyState) {
+                    emptyState.hidden = true;
+                    emptyState.style.display = "none";
+                }
+
+                if (visitorNameElement) {
+                    visitorNameElement.textContent =
+                        photo.visitor_name ||
+                        photo.name ||
+                        "";
+                }
+
+                if (counterElement) {
+                    counterElement.textContent =
+                        `Photo ${currentIndex + 1} of ${photos.length}`;
+                }
+
+                scheduleNextPhoto();
+            };
+
+            imageElement.onerror = () => {
+                if (loadVersion !== imageLoadVersion) return;
+
+                console.warn(
+                    "Could not load photo:",
+                    photoUrl
+                );
+
+                // Skip an image that has been deleted or cannot load.
+                photos = photos.filter(
+                    item => getPhotoId(item) !== photoId
+                );
+
+                currentPhotoId = null;
+
+                if (!photos.length) {
+                    showEmptyState();
+                } else {
+                    showPhotoAt(
+                        Math.min(currentIndex, photos.length - 1)
+                    );
+                }
+            };
+
+            imageElement.src = photoUrl;
+        }
+
+        /* Refresh the slideshow queue */
+
+        async function refreshSlideshow() {
+
+            // If another refresh is running, request one more
+            // refresh after it finishes instead of losing the event.
+            if (refreshInProgress) {
+                refreshRequested = true;
+                return;
+            }
+
+            refreshInProgress = true;
+
+            try {
+                const result = await apiRequest(
+                    "/api/slideshow/photos"
+                );
+
+                const incomingPhotos = getPhotoArray(result);
+
+                const duration =
+                    Number(result.duration_seconds) ||
+                    Number(result.duration) ||
+                    8;
+
+                const newDuration = Math.max(
+                    1,
+                    Math.min(duration, 3600)
+                );
+
+                const durationChanged =
+                    newDuration !== displayDuration;
+
+                displayDuration = newDuration;
+
+                // Remove empty URLs and duplicate photo IDs.
+                const seenIds = new Set();
+
+                const newPhotos = incomingPhotos.filter(photo => {
+                    const photoUrl = getPhotoUrl(photo);
+                    const photoId = getPhotoId(photo);
+
+                    if (!photoUrl || seenIds.has(photoId)) {
+                        return false;
+                    }
+
+                    seenIds.add(photoId);
+                    return true;
+                });
+
+                const previousPhotoId = currentPhotoId;
+                const previousIndex = currentIndex;
+
+                photos = newPhotos;
+
+                if (!photos.length) {
+                    showEmptyState();
+                    return;
+                }
+
+                const currentPosition = photos.findIndex(
+                    photo => getPhotoId(photo) === previousPhotoId
+                );
+
+                if (currentPosition === -1) {
+                    // Current photo was removed or is no longer eligible.
+                    // Continue from the nearest available position.
+                    currentPhotoId = null;
+
+                    showPhotoAt(
+                        Math.min(previousIndex, photos.length - 1)
+                    );
+
+                    return;
+                }
+
+                // Keep the currently displayed photo.
+                currentIndex = currentPosition;
+
+                if (durationChanged && previousPhotoId) {
+                    // Apply the new duration to the current photo.
+                    scheduleNextPhoto();
+                }
+
+                if (counterElement && currentPhotoId) {
+                    counterElement.textContent =
+                        `Photo ${currentIndex + 1} of ${photos.length}`;
+                }
+
+                // If this is the first queue load, start the slideshow.
+                if (!previousPhotoId) {
+                    showPhotoAt(0);
+                }
+
+            } catch (error) {
+                console.error(
+                    "Could not refresh slideshow:",
+                    error
+                );
+
+            } finally {
+                refreshInProgress = false;
+
+                if (refreshRequested) {
+                    refreshRequested = false;
+                    refreshSlideshow();
+                }
+            }
+        }
+
+        /* Full-screen button */
+
+        if (fullscreenButton) {
+            fullscreenButton.addEventListener("click", async () => {
+                try {
+                    if (!document.fullscreenElement) {
+                        await slideshow.requestFullscreen();
+
+                        fullscreenButton.textContent =
+                            "Exit Full Screen";
+                    } else {
+                        await document.exitFullscreen();
+
+                        fullscreenButton.textContent =
+                            "Enter Full Screen";
+                    }
+
+                } catch (error) {
+                    console.error(
+                        "Full-screen error:",
+                        error
+                    );
+                }
+            });
+        }
+
+        document.addEventListener("fullscreenchange", () => {
+            if (fullscreenButton) {
+                fullscreenButton.textContent =
+                    document.fullscreenElement
+                        ? "Exit Full Screen"
+                        : "Enter Full Screen";
+            }
+        });
+
+        /* Socket.IO connection */
+
+        function connectSocket() {
+            if (typeof window.io !== "function") {
+                console.error(
+                    "Socket.IO is not loaded. Check base.html."
+                );
+
+                setConnectionStatus(false);
+                return;
+            }
+
+            socket = window.io({
+                reconnection: true,
+                reconnectionAttempts: Infinity,
+                reconnectionDelay: 1000,
+                reconnectionDelayMax: 10000
+            });
+
+            socket.on("connect", () => {
+                console.log(
+                    "Connected to slideshow server."
+                );
+
+                setConnectionStatus(true);
+
+                // Reload the queue after reconnecting.
+                refreshSlideshow();
+            });
+
+            socket.on("disconnect", () => {
+                console.warn(
+                    "Slideshow connection lost."
+                );
+
+                setConnectionStatus(false);
+            });
+
+            socket.on("connect_error", error => {
+                console.error(
+                    "Socket connection error:",
+                    error.message
+                );
+
+                setConnectionStatus(false);
+            });
+
+            socket.on("new_photos_available", () => {
+                console.log(
+                    "Photo queue changed."
+                );
+
+                refreshSlideshow();
+            });
+
+            socket.on("slideshow_settings_updated", () => {
+                console.log(
+                    "Slideshow settings changed."
+                );
+
+                refreshSlideshow();
+            });
+
+            socket.on("slideshow_queue_updated", () => {
+                console.log(
+                    "Slideshow queue updated."
+                );
+
+                refreshSlideshow();
+            });
+        }
+
+        // Initial slideshow setup.
+        showEmptyState();
+        connectSocket();
+        refreshSlideshow();
+
+        // Backup refresh if a Socket.IO event is missed.
+        setInterval(refreshSlideshow, 30000);
+    }
+
+
+    /* =====================================================
+       6. ADMIN LOGIN
+       ===================================================== */
+
+    const adminLoginForm =
+        document.querySelector("[data-admin-login]") ||
+        document.getElementById("adminLoginForm");
+
+    if (adminLoginForm) {
+        adminLoginForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const username = adminLoginForm.querySelector(
+                '[name="username"]'
+            )?.value.trim();
+
+            const password = adminLoginForm.querySelector(
+                '[name="password"]'
+            )?.value;
+
+            const message =
+                adminLoginForm.querySelector("#loginMessage") ||
+                adminLoginForm.querySelector(".form-message");
+
+            const button =
+                adminLoginForm.querySelector('[type="submit"]');
+
+            if (!username || !password) {
+                showMessage(
+                    message,
+                    "Enter your username and password."
+                );
+                return;
+            }
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Logging in...";
+            }
+
+            try {
+                await apiRequest("/api/admin/login", {
+                    method: "POST",
+                    body: JSON.stringify({ username, password })
+                });
+
+                window.location.href = "/admin/dashboard";
+
+            } catch (error) {
+                showMessage(message, error.message);
+
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "Login";
+                }
+            }
+        });
+    }
+
+
+    /* =====================================================
+       7. ADMIN DASHBOARD
+       ===================================================== */
+
+    const dashboard =
+        document.querySelector("[data-admin-dashboard]");
+
+    if (dashboard) {
+        async function loadDashboard() {
+            try {
+                const result = await apiRequest(
+                    "/api/admin/dashboard"
+                );
+
+                const stats = result.stats || result;
+
+                const visitors = dashboard.querySelector(
+                    '[data-stat="visitors"]'
+                );
+
+                const photos = dashboard.querySelector(
+                    '[data-stat="photos"]'
+                );
+
+                const approved = dashboard.querySelector(
+                    '[data-stat="approved"]'
+                );
+
+                if (visitors) {
+                    visitors.textContent =
+                        stats.total_visitors ??
+                        stats.visitors ??
+                        0;
+                }
+
+                if (photos) {
+                    photos.textContent =
+                        stats.total_photos ??
+                        stats.photos ??
+                        0;
+                }
+
+                if (approved) {
+                    approved.textContent =
+                        stats.approved_photos ??
+                        stats.approved ??
+                        0;
+                }
+
+            } catch (error) {
+                console.error(
+                    "Dashboard loading failed:",
+                    error
+                );
+            }
+        }
+
+        loadDashboard();
+    }
+
+
+    /* =====================================================
+       8. ADMIN PHOTO MANAGEMENT
+       ===================================================== */
+
+    const photoList =
+        document.querySelector("[data-admin-photo-list]");
+
+    if (photoList) {
+        async function loadAdminPhotos() {
+            try {
+                const result = await apiRequest(
+                    "/api/admin/photos"
+                );
+
+                const adminPhotos = getPhotoArray(result);
+
+                photoList.innerHTML = "";
+
+                if (!adminPhotos.length) {
+                    photoList.textContent =
+                        "No photos available.";
+                    return;
+                }
+
+                adminPhotos.forEach(photo => {
+                    const item = document.createElement("div");
+                    item.className = "admin-photo-item";
+
+                    const image = document.createElement("img");
+                    image.src = getPhotoUrl(photo);
+                    image.alt = "Visitor photo";
+                    image.loading = "lazy";
+
+                    const details = document.createElement("div");
+                    details.className = "admin-photo-details";
+
+                    const name = document.createElement("p");
+                    name.textContent =
+                        photo.visitor_name ||
+                        photo.name ||
+                        "Unknown visitor";
+
+                    const deleteButton =
+                        document.createElement("button");
+
+                    deleteButton.type = "button";
+                    deleteButton.textContent = "Remove";
+                    deleteButton.className = "delete-button";
+
+                    deleteButton.addEventListener(
+                        "click",
+                        async () => {
+                            const photoId =
+                                photo.photo_id ||
+                                photo.id ||
+                                photo._id;
+
+                            if (!photoId) {
+                                alert("Photo ID is missing.");
+                                return;
+                            }
+
+                            if (!confirm(
+                                "Are you sure you want to remove this photo?"
+                            )) {
+                                return;
+                            }
+
+                            try {
+                                await apiRequest(
+                                    `/api/admin/photos/${encodeURIComponent(photoId)}/remove`,
+                                    { method: "POST" }
+                                );
+
+                                loadAdminPhotos();
+
+                            } catch (error) {
+                                alert(error.message);
+                            }
+                        }
+                    );
+
+                    details.appendChild(name);
+                    details.appendChild(deleteButton);
+
+                    item.appendChild(image);
+                    item.appendChild(details);
+
+                    photoList.appendChild(item);
+                });
+
+            } catch (error) {
+                console.error(
+                    "Photo management loading failed:",
+                    error
+                );
+
+                photoList.textContent =
+                    "Unable to load photos.";
+            }
+        }
+
+        loadAdminPhotos();
+    }
+
+
+    /* =====================================================
+       9. SLIDESHOW SETTINGS
+       ===================================================== */
+
+    const settingsForm =
+        document.querySelector("[data-slideshow-settings]");
+
+    if (settingsForm) {
+        const durationInput = settingsForm.querySelector(
+            '[name="duration_seconds"]'
+        );
+
+        const message =
+            settingsForm.querySelector(".form-message");
+
+        async function loadSettings() {
+            try {
+                const result = await apiRequest(
+                    "/api/admin/settings"
+                );
+
+                const settings = result.settings || result;
+
+                if (durationInput) {
+                    durationInput.value =
+                        settings.duration_seconds || 8;
+                }
+
+            } catch (error) {
+                showMessage(message, error.message);
+            }
+        }
+
+        settingsForm.addEventListener("submit", async event => {
+            event.preventDefault();
+
+            const duration = Number(durationInput?.value);
+
+            if (
+                !Number.isInteger(duration) ||
+                duration < 1 ||
+                duration > 3600
+            ) {
+                showMessage(
+                    message,
+                    "Enter a duration between 1 and 3600 seconds."
+                );
+                return;
+            }
+
+            const button =
+                settingsForm.querySelector('[type="submit"]');
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Saving...";
+            }
+
+            try {
+                await apiRequest("/api/admin/settings", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        duration_seconds: duration
+                    })
+                });
+
+                showMessage(
+                    message,
+                    "Slideshow settings saved successfully.",
+                    "success"
+                );
+
+            } catch (error) {
+                showMessage(message, error.message);
+
+            } finally {
+                if (button) {
+                    button.disabled = false;
+                    button.textContent = "Save Settings";
+                }
+            }
+        });
+
+        loadSettings();
+    }
+
+
+    /* =====================================================
+       10. ADMIN LOGOUT
+       ===================================================== */
+
+    const logoutButton =
+        document.querySelector("[data-admin-logout]");
+
+    if (logoutButton) {
+        logoutButton.addEventListener("click", async event => {
+            event.preventDefault();
+
+            try {
+                await apiRequest("/api/admin/logout", {
+                    method: "POST"
+                });
+
+                window.location.href = "/admin/login";
+
+            } catch (error) {
+                alert(error.message);
+            }
+        });
+    }
+
+});
