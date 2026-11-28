@@ -1228,3 +1228,74 @@ h1 span { color: var(--primary); }
     }
 }
 
+
+
+/* Phase 6: live TV slideshow controls and connection indicator */
+.tv-screen:fullscreen {
+    width: 100vw;
+    height: 100vh;
+    background: #080b12;
+}
+
+.tv-controls {
+    position: absolute;
+    z-index: 5;
+    top: 14px;
+    right: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.tv-connection {
+    color: #cbd5e1;
+    font-size: 12px;
+    text-shadow: 0 1px 4px #000;
+}
+
+.tv-connection.is-connected {
+    color: #86efac;
+}
+
+.tv-connection.is-disconnected {
+    color: #fbbf24;
+}
+
+.tv-control-button {
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: #fff;
+    background: rgba(15, 23, 42, 0.75);
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.tv-control-button:hover {
+    background: rgba(51, 65, 85, 0.95);
+}
+
+.tv-screen:fullscreen .tv-footer {
+    display: none;
+}
+
+.tv-screen:fullscreen .tv-controls {
+    opacity: 0.35;
+    transition: opacity 0.2s ease;
+}
+
+.tv-screen:fullscreen .tv-controls:hover {
+    opacity: 1;
+}
+
+@media (max-width: 600px) {
+    .tv-controls {
+        top: 10px;
+        right: 10px;
+        gap: 7px;
+    }
+
+    .tv-control-button {
+        padding: 7px 9px;
+    }
+}

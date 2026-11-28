@@ -29,6 +29,7 @@
     const maxFiles = 10, maxBytes = 5 * 1024 * 1024;
     const allowed = ['image/jpeg', 'image/png', 'image/webp'];
     let selected = [];
+    let previewUrls = [];
     const showMessage = (text, success = false) => {
       if (!message) return;
       message.textContent = text;
@@ -40,23 +41,54 @@
       input.files = transfer.files;
     }
     function render() {
-      preview.replaceChildren();
-      if (!selected.length) {
+    // Remove old temporary image URLs
+    previewUrls.forEach(url => URL.revokeObjectURL(url));
+    previewUrls = [];
+
+    preview.replaceChildren();
+
+    if (!selected.length) {
         const empty = document.createElement('div');
         empty.className = 'empty-photos';
         empty.textContent = 'Your selected photos will appear here.';
         preview.appendChild(empty);
-      }
-      selected.forEach((file, index) => {
-        const item = document.createElement('div'); item.className = 'photo-item';
-        const img = document.createElement('img'); img.src = URL.createObjectURL(file); img.alt = `Selected photo ${index + 1}`;
-        const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'photo-remove'; remove.textContent = '×';
-        remove.setAttribute('aria-label', `Remove photo ${index + 1}`);
-        remove.addEventListener('click', () => { selected.splice(index, 1); syncInput(); render(); });
-        item.append(img, remove); preview.appendChild(item);
-      });
-      if (count) count.textContent = `${selected.length} / ${maxFiles}`;
     }
+
+    selected.forEach((file, index) => {
+        const item = document.createElement('div');
+        item.className = 'photo-item';
+
+        const img = document.createElement('img');
+        const imageUrl = URL.createObjectURL(file);
+
+        previewUrls.push(imageUrl);
+
+        img.src = imageUrl;
+        img.alt = `Selected photo ${index + 1}`;
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'photo-remove';
+        remove.textContent = '×';
+        remove.setAttribute(
+            'aria-label',
+            `Remove photo ${index + 1}`
+        );
+
+        remove.addEventListener('click', () => {
+            selected.splice(index, 1);
+            syncInput();
+            render();
+        });
+
+        item.append(img, remove);
+        preview.appendChild(item);
+    });
+
+    if (count) {
+        count.textContent = `${selected.length} / ${maxFiles}`;
+    }
+}
     function addFiles(files) {
       let errors = [];
       for (const file of Array.from(files)) {

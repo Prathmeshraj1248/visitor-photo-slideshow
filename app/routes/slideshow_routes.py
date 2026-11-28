@@ -148,20 +148,42 @@ def get_slideshow_photos():
     )
 
 
+
 @slideshow_bp.route('/media/<path:filename>', methods=['GET'])
 def serve_photo(filename):
-    """
-    Serve uploaded photos from the upload directory.
-    """
+    """Serve only approved photos with active display consent."""
 
     safe_name = os.path.basename(filename)
 
-    # Prevent path traversal.
     if safe_name != filename or '..' in safe_name:
         return jsonify(
             success=False,
             message='Invalid filename.'
         ), 400
+
+    db = get_db()
+
+    photo = db.photos.find_one({
+        'filename': safe_name,
+        'status': 'approved'
+    })
+
+    if not photo:
+        return jsonify(
+            success=False,
+            message='Photo not available.'
+        ), 404
+
+    consent = db.consents.find_one({
+        'photo_id': photo['_id'],
+        'consent_given': True
+    })
+
+    if not consent:
+        return jsonify(
+            success=False,
+            message='Photo display consent is not active.'
+        ), 404
 
     response = send_from_directory(
         current_app.config['UPLOAD_FOLDER'],
@@ -171,5 +193,6 @@ def serve_photo(filename):
     )
 
     response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['Cache-Control'] = 'no-store'
 
     return response
