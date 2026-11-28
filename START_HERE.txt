@@ -1,0 +1,14 @@
+VISITOR PHOTO SLIDESHOW - FIXED PROJECT
+
+1. Install Python 3.10+ and MongoDB Community Server. Start the MongoDB service.
+2. Open this folder in VS Code.
+3. In PowerShell, run: py -m venv venv
+4. Activate: .\venv\Scripts\Activate.ps1
+5. Install: pip install -r requirements.txt
+6. Copy configuration: Copy-Item .env.example .env
+7. Edit .env and set a long random SECRET_KEY and a strong ADMIN_PASSWORD.
+8. Run from this project folder: python run.py
+9. Open http://127.0.0.1:5000/
+
+Admin login username/password are the ADMIN_USERNAME and ADMIN_PASSWORD values in your local .env file.
+Do not upload .env to GitHub. The archive intentionally does not contain your private .env file.

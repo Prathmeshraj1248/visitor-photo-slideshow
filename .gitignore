@@ -1,8 +1,11 @@
-.env
-.venv/
 venv/
 __pycache__/
 *.pyc
+.env
 .pytest_cache/
+
 uploads/photos/*
+uploads/thumbnails/*
+
 !uploads/photos/.gitkeep
+!uploads/thumbnails/.gitkeep

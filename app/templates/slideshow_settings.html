@@ -14,7 +14,7 @@
         <a href="/admin/photos" class="sidebar-link">Photo Management</a>
         <a href="/admin/settings" class="sidebar-link active">Slideshow Settings</a>
         <a href="/slideshow" target="_blank" class="sidebar-link">Open TV Slideshow</a>
-        <a href="/admin/logout" class="sidebar-link logout-link">Logout</a>
+        <button type="button" class="sidebar-link logout-link" data-admin-logout>Logout</button>
     </aside>
 
     <section class="admin-content">
@@ -54,8 +54,8 @@
                 </p>
 
                 <select id="displayOrder" name="display_order">
-                    <option value="newest">Newest First</option>
                     <option value="oldest">Oldest First</option>
+                    <option value="newest">Newest First</option>
                     <option value="random">Random Order</option>
                 </select>
             </div>

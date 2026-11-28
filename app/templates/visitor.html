@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>Visitor Details | Visitor Photo Slideshow</title>
 
@@ -23,7 +24,6 @@
     </header>
 
     <main class="visitor-main">
-
         <section class="visitor-card">
 
             <div class="step-indicator">
@@ -35,7 +35,6 @@
             </div>
 
             <p class="eyebrow">LET'S GET STARTED</p>
-
             <h1>Welcome! 👋</h1>
 
             <p class="visitor-description">
@@ -44,11 +43,10 @@
                 previous photos when you visit again.
             </p>
 
-            <form id="visitorForm">
+            <form id="visitorForm" data-visitor-form>
 
                 <div class="form-group">
                     <label for="visitorName">Full Name</label>
-
                     <input
                         type="text"
                         id="visitorName"
@@ -63,7 +61,6 @@
 
                 <div class="form-group">
                     <label for="visitorPhone">Phone Number</label>
-
                     <input
                         type="tel"
                         id="visitorPhone"
@@ -75,19 +72,16 @@
                         maxlength="10"
                         required
                     >
-
                     <small>
                         Your phone number helps us recognize
                         you when you visit again.
                     </small>
                 </div>
 
-                <p id="formMessage" class="form-message"
-                   role="alert"></p>
+                <p id="formMessage" class="form-message" role="alert"></p>
 
                 <button type="submit" class="primary-button">
-                    Continue
-                    <span>→</span>
+                    Continue <span>→</span>
                 </button>
 
             </form>
@@ -100,10 +94,10 @@
             </div>
 
         </section>
-
     </main>
 
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/backend.js') }}"></script>
 
 </body>
 </html>

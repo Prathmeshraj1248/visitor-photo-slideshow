@@ -24,12 +24,10 @@
             Open TV Slideshow
         </a>
 
-        <a href="/admin/logout" class="sidebar-link logout-link">
-            Logout
-        </a>
+        <button type="button" class="sidebar-link logout-link" data-admin-logout>Logout</button>
     </aside>
 
-    <section class="admin-content">
+    <section class="admin-content" data-admin-dashboard>
 
         <div class="admin-topbar">
             <div>
@@ -99,8 +97,7 @@
         </div>
 
         <p class="small-note">
-            Dashboard statistics will be loaded from MongoDB
-            after backend integration.
+            Dashboard statistics are loaded from MongoDB.
         </p>
 
     </section>

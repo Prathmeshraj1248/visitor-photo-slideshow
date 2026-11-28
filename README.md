@@ -1,16 +1,16 @@
 # Visitor Photo Slideshow
 
-A web application that allows visitors to upload their photos
-and automatically displays consent-approved photos in a slideshow.
+A Flask and MongoDB application where visitors register with their name and mobile number, upload photos after giving consent, and have approved photos displayed on a public slideshow. Returning visitors are matched by phone number so their earlier approved photos remain part of the slideshow.
 
 ## Technology Stack
 
-- Frontend: HTML, CSS, JavaScript
+- Frontend: HTML5, CSS3, Vanilla JavaScript
 - Backend: Python Flask
-- Database: MongoDB
-- Real-time Communication: Flask-SocketIO
-- Image Processing: Pillow
+- Database: MongoDB with PyMongo
+- Real-time updates: Flask-SocketIO
+- Image validation and processing: Pillow
+- Security: Flask sessions, password hashing, CSRF protection, and rate limiting
 
-## Project Status
+See `START_HERE.txt` for local setup and run instructions. Copy `.env.example` to `.env` and configure your own secret key and admin password before starting the application. Never commit `.env` to GitHub.
 
-Currently in the architecture and design phase.
+This README is a development-stage overview. Complete assignment documentation and test results should be finalized after the full project is demonstrated and verified in its target environment.

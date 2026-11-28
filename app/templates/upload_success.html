@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Upload Complete | VisitorMoments{% endblock %}
+{% block content %}
+<main class="page-main">
+  <section class="content-card">
+    <div class="large-icon">✓</div>
+    <p class="eyebrow">UPLOAD COMPLETE</p>
+    <h1>Thank you for sharing!</h1>
+    <p class="muted"><strong data-upload-count>0</strong> photo(s) uploaded successfully. Your photos are now eligible for the visitor slideshow.</p>
+    <p class="muted">If you visit again using the same phone number, your previous photos will be included too.</p>
+    <a class="primary-button" href="/">Back to Home</a>
+    <a class="secondary-button" href="/slideshow" target="_blank" rel="noopener">View Slideshow</a>
+  </section>
+</main>
+{% endblock %}

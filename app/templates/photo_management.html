@@ -14,7 +14,7 @@
         <a href="/admin/photos" class="sidebar-link active">Photo Management</a>
         <a href="/admin/settings" class="sidebar-link">Slideshow Settings</a>
         <a href="/slideshow" target="_blank" class="sidebar-link">Open TV Slideshow</a>
-        <a href="/admin/logout" class="sidebar-link logout-link">Logout</a>
+        <button type="button" class="sidebar-link logout-link" data-admin-logout>Logout</button>
     </aside>
 
     <section class="admin-content">
@@ -36,7 +36,6 @@
             <select id="photoFilter">
                 <option value="all">All Photos</option>
                 <option value="eligible">Eligible for slideshow</option>
-                <option value="removed">Removed</option>
             </select>
 
         </div>
@@ -60,8 +59,7 @@
                     <tbody id="photoTableBody">
                         <tr>
                             <td colspan="6" class="table-empty">
-                                Photo records will appear here after
-                                MongoDB integration.
+                                Loading photo records...
                             </td>
                         </tr>
                     </tbody>
@@ -72,8 +70,7 @@
         </div>
 
         <p class="small-note">
-            Photo deletion and consent withdrawal will be connected
-            to protected backend operations.
+            Photo removal is permanent and immediately removes the image from the public slideshow.
         </p>
 
     </section>

@@ -1,26 +1,7 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Photo Selection | VisitorMoments</title>
-
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-
-<body>
-
-    <header class="visitor-header">
-        <a href="/" class="brand">VisitorMoments</a>
-
-        <button id="themeToggle" class="theme-toggle"
-                type="button" aria-label="Toggle theme">
-            <span id="themeIcon">🌙</span>
-        </button>
-    </header>
+{% extends "base.html" %}
+{% block title %}Photo Selection | VisitorMoments{% endblock %}
+{% block content %}
 
     <main class="upload-main">
 
@@ -49,6 +30,7 @@
                 <div>✓ Maximum 10 photos per submission</div>
             </div>
 
+            <form id="photoForm" data-photo-form>
             <div class="file-upload-area" id="dropArea">
 
                 <div class="upload-icon">☁️</div>
@@ -64,6 +46,7 @@
                 <input
                     type="file"
                     id="photoInput"
+                    name="photos"
                     accept="image/jpeg,image/png,image/webp"
                     multiple
                     hidden
@@ -91,6 +74,7 @@
                     <input
                         type="checkbox"
                         id="photoConsent"
+                        name="consent"
                     >
 
                     <span>
@@ -103,7 +87,7 @@
                 </label>
 
                 <p class="consent-help">
-                    You can request removal of your photos later.
+                    Please contact the event administrator if you need a photo removed.
                     Your photos will only be eligible for display
                     after valid consent is recorded.
                 </p>
@@ -124,6 +108,8 @@
 
             </button>
 
+            </form>
+
             <a href="/visitor" class="back-link">
                 ← Back to visitor details
             </a>
@@ -137,7 +123,4 @@
 
     </main>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
-
-</body>
-</html>
+{% endblock %}
