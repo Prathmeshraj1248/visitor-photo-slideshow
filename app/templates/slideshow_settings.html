@@ -10,11 +10,30 @@
         <a href="/" class="brand">VisitorMoments</a>
 
         <p class="sidebar-label">MAIN MENU</p>
-        <a href="/admin/dashboard" class="sidebar-link">Dashboard</a>
-        <a href="/admin/photos" class="sidebar-link">Photo Management</a>
-        <a href="/admin/settings" class="sidebar-link active">Slideshow Settings</a>
-        <a href="/slideshow" target="_blank" class="sidebar-link">Open TV Slideshow</a>
-        <button type="button" class="sidebar-link logout-link" data-admin-logout>Logout</button>
+
+        <a href="/admin/dashboard" class="sidebar-link">
+            Dashboard
+        </a>
+
+        <a href="/admin/photos" class="sidebar-link">
+            Photo Management
+        </a>
+
+        <a href="/admin/settings" class="sidebar-link active">
+            Slideshow Settings
+        </a>
+
+        <a href="/slideshow"
+           target="_blank"
+           class="sidebar-link">
+            Open TV Slideshow
+        </a>
+
+        <button type="button"
+                class="sidebar-link logout-link"
+                data-admin-logout>
+            Logout
+        </button>
     </aside>
 
     <section class="admin-content">
@@ -22,47 +41,79 @@
         <div class="admin-topbar">
             <div>
                 <p class="eyebrow">CONFIGURATION</p>
+
                 <h1>Slideshow Settings</h1>
-                <p class="muted">Customize how visitor photos are displayed.</p>
+
+                <p class="muted">
+                    Customize how visitor photos are displayed.
+                </p>
             </div>
         </div>
 
-        <form id="settingsForm" class="settings-panel">
+      <form id="settingsForm"
+         data-slideshow-settings
+         class="settings-panel">
+
+            <!-- Photo Duration -->
 
             <div class="setting-group">
-                <label for="duration">Photo Display Duration</label>
+
+                <label for="duration">
+                    Photo Display Duration
+                </label>
 
                 <p class="muted">
                     Choose how many seconds each photo stays on screen.
                 </p>
 
-                <select id="duration" name="duration">
+                <select id="duration"
+                        name="duration_seconds"
+                        required>
+
                     <option value="5">5 seconds</option>
                     <option value="8" selected>8 seconds</option>
                     <option value="10">10 seconds</option>
                     <option value="15">15 seconds</option>
                     <option value="20">20 seconds</option>
                     <option value="30">30 seconds</option>
+
                 </select>
+
             </div>
 
+
+            <!-- Photo Display Order -->
+
             <div class="setting-group">
-                <label for="displayOrder">Photo Display Order</label>
+
+                <label for="displayOrder">
+                    Photo Display Order
+                </label>
 
                 <p class="muted">
                     Choose the order in which eligible photos appear.
                 </p>
 
-                <select id="displayOrder" name="display_order">
+                <select id="displayOrder"
+                        name="display_order"
+                        required>
+
                     <option value="oldest">Oldest First</option>
                     <option value="newest">Newest First</option>
                     <option value="random">Random Order</option>
+
                 </select>
+
             </div>
 
+
+            <!-- Automatic Slideshow -->
+
             <div class="setting-group setting-toggle">
+
                 <div>
                     <strong>Automatic Slideshow</strong>
+
                     <p class="muted">
                         Automatically move to the next photo.
                     </p>
@@ -72,17 +123,29 @@
                        id="autoPlay"
                        name="auto_play"
                        checked>
+
             </div>
 
-            <p id="settingsMessage" class="form-message"
-               role="status"></p>
 
-            <button type="submit" class="primary-button">
+            <!-- Message -->
+
+            <p id="settingsMessage"
+               class="form-message"
+               role="status"
+               aria-live="polite">
+            </p>
+
+
+            <!-- Save Button -->
+
+            <button type="submit"
+                    class="primary-button">
                 Save Settings
             </button>
 
         </form>
 
     </section>
+
 </main>
 {% endblock %}

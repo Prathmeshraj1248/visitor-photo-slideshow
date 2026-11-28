@@ -140,7 +140,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     }
                 );
 
-                // visitor_routes.py returns visitor_id.
                 const visitorId = result.visitor_id;
 
                 if (!visitorId) {
@@ -218,7 +217,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            // Get the visitor ID saved after registration.
             const visitorId =
                 sessionStorage.getItem("visitorId");
 
@@ -264,8 +262,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const formData = new FormData();
 
-            // IMPORTANT:
-            // photo_routes.py requires visitor_id.
+            // The backend requires visitor_id.
             formData.append("visitor_id", visitorId);
 
             for (const file of files) {
@@ -358,10 +355,14 @@ document.addEventListener("DOMContentLoaded", () => {
         let photos = [];
         let currentIndex = 0;
         let currentPhotoId = null;
+
         let displayDuration = 8;
+        let autoPlay = true;
+
         let slideshowTimer = null;
         let refreshInProgress = false;
         let refreshRequested = false;
+
         let socket = null;
         let imageLoadVersion = 0;
 
@@ -396,6 +397,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
         function scheduleNextPhoto() {
             stopTimer();
+
+            // Do not automatically change photos when autoplay is off.
+            if (!autoPlay || !photos.length) {
+                return;
+            }
 
             slideshowTimer = setTimeout(() => {
                 if (!photos.length) {
@@ -448,7 +454,9 @@ document.addEventListener("DOMContentLoaded", () => {
             }
 
             if (!imageElement) {
-                console.error("Slideshow image element was not found.");
+                console.error(
+                    "Slideshow image element was not found."
+                );
                 return;
             }
 
@@ -500,6 +508,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         `Photo ${currentIndex + 1} of ${photos.length}`;
                 }
 
+                // Automatically advance only when enabled.
                 scheduleNextPhoto();
             };
 
@@ -511,7 +520,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     photoUrl
                 );
 
-                // Skip an image that has been deleted or cannot load.
+                // Skip deleted or unavailable images.
                 photos = photos.filter(
                     item => getPhotoId(item) !== photoId
                 );
@@ -534,8 +543,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
         async function refreshSlideshow() {
 
-            // If another refresh is running, request one more
-            // refresh after it finishes instead of losing the event.
             if (refreshInProgress) {
                 refreshRequested = true;
                 return;
@@ -550,22 +557,33 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const incomingPhotos = getPhotoArray(result);
 
-                const duration =
-                    Number(result.duration_seconds) ||
-                    Number(result.duration) ||
-                    8;
+                // Read duration from the backend.
+                const duration = Number(result.duration_seconds);
 
-                const newDuration = Math.max(
-                    1,
-                    Math.min(duration, 3600)
-                );
+                const newDuration =
+                    Number.isFinite(duration) &&
+                    duration >= 2 &&
+                    duration <= 60
+                        ? duration
+                        : 8;
 
                 const durationChanged =
                     newDuration !== displayDuration;
 
                 displayDuration = newDuration;
 
-                // Remove empty URLs and duplicate photo IDs.
+                // Read automatic playback setting.
+                const newAutoPlay =
+                    typeof result.auto_play === "boolean"
+                        ? result.auto_play
+                        : true;
+
+                const autoPlayChanged =
+                    newAutoPlay !== autoPlay;
+
+                autoPlay = newAutoPlay;
+
+                // Remove invalid URLs and duplicate photo IDs.
                 const seenIds = new Set();
 
                 const newPhotos = incomingPhotos.filter(photo => {
@@ -585,18 +603,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 photos = newPhotos;
 
+                // No eligible photos.
                 if (!photos.length) {
                     showEmptyState();
                     return;
                 }
 
+                // Find the currently displayed photo in the new queue.
                 const currentPosition = photos.findIndex(
                     photo => getPhotoId(photo) === previousPhotoId
                 );
 
                 if (currentPosition === -1) {
-                    // Current photo was removed or is no longer eligible.
-                    // Continue from the nearest available position.
+                    // Current photo was removed or lost consent.
+                    // Start from the nearest available queue position.
                     currentPhotoId = null;
 
                     showPhotoAt(
@@ -606,11 +626,16 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
-                // Keep the currently displayed photo.
+                // Preserve the current photo instead of restarting it.
                 currentIndex = currentPosition;
 
-                if (durationChanged && previousPhotoId) {
-                    // Apply the new duration to the current photo.
+                // If autoplay was switched off, stop the timer.
+                if (!autoPlay) {
+                    stopTimer();
+                }
+
+                // If autoplay was switched on, start the timer.
+                else if (autoPlayChanged || durationChanged) {
                     scheduleNextPhoto();
                 }
 
@@ -619,7 +644,7 @@ document.addEventListener("DOMContentLoaded", () => {
                         `Photo ${currentIndex + 1} of ${photos.length}`;
                 }
 
-                // If this is the first queue load, start the slideshow.
+                // Start the slideshow on its first queue load.
                 if (!previousPhotoId) {
                     showPhotoAt(0);
                 }
@@ -633,6 +658,8 @@ document.addEventListener("DOMContentLoaded", () => {
             } finally {
                 refreshInProgress = false;
 
+                // Run another refresh if an event arrived
+                // while the previous refresh was still running.
                 if (refreshRequested) {
                     refreshRequested = false;
                     refreshSlideshow();
@@ -701,7 +728,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 setConnectionStatus(true);
 
-                // Reload the queue after reconnecting.
+                // Refresh the queue after reconnection.
                 refreshSlideshow();
             });
 
@@ -723,26 +750,17 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             socket.on("new_photos_available", () => {
-                console.log(
-                    "Photo queue changed."
-                );
-
+                console.log("Photo queue changed.");
                 refreshSlideshow();
             });
 
             socket.on("slideshow_settings_updated", () => {
-                console.log(
-                    "Slideshow settings changed."
-                );
-
+                console.log("Slideshow settings changed.");
                 refreshSlideshow();
             });
 
             socket.on("slideshow_queue_updated", () => {
-                console.log(
-                    "Slideshow queue updated."
-                );
-
+                console.log("Slideshow queue updated.");
                 refreshSlideshow();
             });
         }
@@ -989,15 +1007,34 @@ document.addEventListener("DOMContentLoaded", () => {
        ===================================================== */
 
     const settingsForm =
-        document.querySelector("[data-slideshow-settings]");
+        document.querySelector("[data-slideshow-settings]") ||
+        document.getElementById("settingsForm");
 
     if (settingsForm) {
-        const durationInput = settingsForm.querySelector(
-            '[name="duration_seconds"]'
-        );
+
+        const durationInput =
+            settingsForm.querySelector(
+                '[name="duration_seconds"]'
+            ) ||
+            settingsForm.querySelector("#duration");
+
+        const displayOrderInput =
+            settingsForm.querySelector(
+                '[name="display_order"]'
+            ) ||
+            settingsForm.querySelector("#displayOrder");
+
+        const autoPlayInput =
+            settingsForm.querySelector(
+                '[name="auto_play"]'
+            ) ||
+            settingsForm.querySelector("#autoPlay");
 
         const message =
-            settingsForm.querySelector(".form-message");
+            settingsForm.querySelector(".form-message") ||
+            settingsForm.querySelector("#settingsMessage");
+
+        /* Load all settings from the backend */
 
         async function loadSettings() {
             try {
@@ -1009,7 +1046,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (durationInput) {
                     durationInput.value =
-                        settings.duration_seconds || 8;
+                        settings.duration_seconds ?? 8;
+                }
+
+                if (displayOrderInput) {
+                    displayOrderInput.value =
+                        settings.display_order || "oldest";
+                }
+
+                if (autoPlayInput) {
+                    autoPlayInput.checked =
+                        settings.auto_play !== false;
                 }
 
             } catch (error) {
@@ -1017,19 +1064,44 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
 
+        /* Save all settings */
+
         settingsForm.addEventListener("submit", async event => {
             event.preventDefault();
 
             const duration = Number(durationInput?.value);
 
+            const displayOrder =
+                displayOrderInput?.value || "oldest";
+
+            const autoPlay =
+                autoPlayInput
+                    ? autoPlayInput.checked
+                    : true;
+
+            // Match the Python backend validation: 2 to 60.
             if (
                 !Number.isInteger(duration) ||
-                duration < 1 ||
-                duration > 3600
+                duration < 2 ||
+                duration > 60
             ) {
                 showMessage(
                     message,
-                    "Enter a duration between 1 and 3600 seconds."
+                    "Enter a duration between 2 and 60 seconds."
+                );
+                return;
+            }
+
+            const allowedOrders = [
+                "oldest",
+                "newest",
+                "random"
+            ];
+
+            if (!allowedOrders.includes(displayOrder)) {
+                showMessage(
+                    message,
+                    "Please select a valid photo display order."
                 );
                 return;
             }
@@ -1046,13 +1118,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 await apiRequest("/api/admin/settings", {
                     method: "POST",
                     body: JSON.stringify({
-                        duration_seconds: duration
+                        duration_seconds: duration,
+                        display_order: displayOrder,
+                        auto_play: autoPlay
                     })
                 });
 
                 showMessage(
                     message,
-                    "Slideshow settings saved successfully.",
+                    "All slideshow settings saved successfully.",
                     "success"
                 );
 
